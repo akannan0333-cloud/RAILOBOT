@@ -1,285 +1,552 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RailBot - Indian Railways Smart Ticket Booking Assistant</title>
-    <meta name="description" content="AI Chatbot for Indian Railways train ticket booking, live train status, PNR checking, and database management for RailBot.">
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- SQL.js for browser SQLite database execution -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
-    <!-- Canvas Confetti -->
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MILKZ Dairy | Pure Farm Fresh Milk & Organic Products in Tirunelveli</title>
+  <meta name="description" content="Tirunelveli's premier organic dairy startup founded by Kannan. Delivered within 4 hours of milking in eco-friendly glass bottles. Pure A2 Cow Milk, Bilona Ghee & Paneer. Call 6382769023.">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
 </head>
-<body class="dark-theme">
-    <div id="app" class="app-container">
-        <!-- Sidebar Navigation -->
-        <aside class="sidebar">
-            <div class="brand-header">
-                <div class="logo-icon">
-                    <i data-lucide="train"></i>
-                </div>
-                <div class="brand-text">
-                    <h1>RailBot</h1>
-                    <span class="badge-tag">IRCTC AI Engine</span>
-                </div>
-            </div>
+<body>
 
-            <!-- Quick Action Links -->
-            <div class="sidebar-section">
-                <h3>Quick Actions</h3>
-                <button class="nav-btn active" id="btn-chat-view">
-                    <i data-lucide="message-square"></i>
-                    <span>Ticket Booking Chat</span>
-                </button>
-                <button class="nav-btn" id="btn-pnr-view">
-                    <i data-lucide="search"></i>
-                    <span>Check PNR Status</span>
-                </button>
-                <button class="nav-btn" id="btn-bookings-view">
-                    <i data-lucide="ticket"></i>
-                    <span>My Bookings</span>
-                </button>
-                <button class="nav-btn" id="btn-live-view">
-                    <i data-lucide="activity"></i>
-                    <span>Live Train Status</span>
-                </button>
-                <button class="nav-btn highlight-btn" id="btn-db-view">
-                    <i data-lucide="database"></i>
-                    <span>RailBot Database (<code id="db-name-badge">railbot.db</code>)</span>
-                </button>
-            </div>
-
-            <!-- Pre-populated Stations Quick Search -->
-            <div class="sidebar-section">
-                <h3>Popular Hubs</h3>
-                <div class="station-chips" id="popular-stations">
-                    <span class="chip" data-station="NDLS">NDLS - New Delhi</span>
-                    <span class="chip" data-station="MMCT">MMCT - Mumbai Central</span>
-                    <span class="chip" data-station="HWH">HWH - Howrah (Kolkata)</span>
-                    <span class="chip" data-station="MAS">MAS - Chennai Central</span>
-                    <span class="chip" data-station="SBC">SBC - Bengaluru</span>
-                    <span class="chip" data-station="ADI">ADI - Ahmedabad</span>
-                </div>
-            </div>
-
-            <!-- Database Info Widget -->
-            <div class="db-status-card">
-                <div class="db-card-header">
-                    <i data-lucide="server"></i>
-                    <div>
-                        <div class="db-title">Database: <strong id="active-db-name">railbot</strong></div>
-                        <div class="db-subtitle" id="db-row-count">Loading tables...</div>
-                    </div>
-                </div>
-                <div class="db-actions">
-                    <button class="btn-xs" id="btn-export-sql"><i data-lucide="download"></i> Export SQL</button>
-                    <button class="btn-xs btn-outline" id="btn-reset-db"><i data-lucide="refresh-cw"></i> Reset</button>
-                </div>
-            </div>
-        </aside>
-
-        <!-- Main Workspace -->
-        <main class="main-content">
-            <!-- Header Bar -->
-            <header class="top-header">
-                <div class="header-title">
-                    <button class="mobile-menu-toggle" id="mobile-toggle">
-                        <i data-lucide="menu"></i>
-                    </button>
-                    <div>
-                        <h2>Indian Railways Booking Assistant</h2>
-                        <span class="status-indicator">
-                            <span class="pulse-dot"></span> Online • Connected to SQLite DB: <code>railbot</code>
-                        </span>
-                    </div>
-                </div>
-
-                <div class="header-actions">
-                    <button class="theme-toggle-btn" id="theme-toggle" title="Toggle Light/Dark Theme">
-                        <i data-lucide="sun" class="sun-icon"></i>
-                        <i data-lucide="moon" class="moon-icon"></i>
-                    </button>
-                    <button class="btn-primary-sm" id="btn-new-chat">
-                        <i data-lucide="plus"></i> New Booking Chat
-                    </button>
-                </div>
-            </header>
-
-            <!-- Views Container -->
-            <div class="views-wrapper">
-
-                <!-- 1. CHAT VIEW -->
-                <section class="view-panel active" id="view-chat">
-                    <div class="chat-container">
-                        <!-- Chat Scroll Window -->
-                        <div class="chat-messages" id="chat-messages">
-                            <!-- Welcome Banner Message -->
-                            <div class="message bot-message welcome-card">
-                                <div class="avatar bot-avatar">
-                                    <i data-lucide="bot"></i>
-                                </div>
-                                <div class="message-content">
-                                    <div class="welcome-header">
-                                        <h3>Namaste! I am RailBot 🚆</h3>
-                                        <p>Your AI assistant for Indian Railways train tickets, seat availability, PNR queries, and live train updates.</p>
-                                    </div>
-                                    <div class="suggestions-grid">
-                                        <button class="suggestion-chip" data-prompt="Book ticket from New Delhi to Mumbai Central for tomorrow in 3AC">
-                                            <i data-lucide="search"></i>
-                                            <span>NDLS to MMCT (3AC)</span>
-                                        </button>
-                                        <button class="suggestion-chip" data-prompt="Show trains from Howrah to Chennai Central on Friday">
-                                            <i data-lucide="train"></i>
-                                            <span>Howrah to Chennai</span>
-                                        </button>
-                                        <button class="suggestion-chip" data-prompt="Check PNR status 2481950372">
-                                            <i data-lucide="file-check"></i>
-                                            <span>Check PNR Status</span>
-                                        </button>
-                                        <button class="suggestion-chip" data-prompt="Where is Vande Bharat Express (20901)?">
-                                            <i data-lucide="map-pin"></i>
-                                            <span>Live Train Status</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Typing Indicator -->
-                        <div class="typing-indicator" id="typing-indicator" style="display: none;">
-                            <div class="avatar bot-avatar">
-                                <i data-lucide="bot"></i>
-                            </div>
-                            <div class="typing-dots">
-                                <span></span><span></span><span></span>
-                            </div>
-                        </div>
-
-                        <!-- Chat Input Dock -->
-                        <div class="chat-input-dock">
-                            <form id="chat-form" class="chat-form">
-                                <button type="button" class="btn-icon" id="btn-voice" title="Voice Input Simulation">
-                                    <i data-lucide="mic"></i>
-                                </button>
-                                <input type="text" id="chat-input" placeholder="Type your query (e.g. 'Book Vande Bharat from New Delhi to Varanasi in Executive Class')..." autocomplete="off" required>
-                                <button type="submit" class="btn-send" id="btn-send">
-                                    <i data-lucide="send"></i>
-                                </button>
-                            </form>
-                            <div class="quick-hints">
-                                <span><i data-lucide="check-circle-2"></i> Supports General & Tatkal Quota</span>
-                                <span><i data-lucide="database"></i> Realtime SQL writes to <strong>railbot.db</strong></span>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 2. PNR VIEW -->
-                <section class="view-panel" id="view-pnr">
-                    <div class="pnr-lookup-card">
-                        <div class="pnr-header">
-                            <i data-lucide="search"></i>
-                            <h2>Indian Railways PNR Enquiry</h2>
-                            <p>Enter your 10-digit PNR number to fetch current status (CNF / RAC / Waiting List).</p>
-                        </div>
-                        <div class="pnr-input-group">
-                            <input type="text" id="pnr-search-input" placeholder="Enter 10-digit PNR (e.g., 2481950372)" maxlength="10" pattern="\d{10}">
-                            <button class="btn-primary" id="btn-search-pnr">Check Status</button>
-                        </div>
-                        <div id="pnr-result-container" class="pnr-result-container"></div>
-                    </div>
-                </section>
-
-                <!-- 3. BOOKINGS VIEW -->
-                <section class="view-panel" id="view-bookings">
-                    <div class="bookings-list-header">
-                        <h2>Your Booked Tickets</h2>
-                        <span class="badge" id="booking-count-badge">0 Tickets</span>
-                    </div>
-                    <div id="bookings-grid" class="bookings-grid">
-                        <!-- Rendered by JavaScript -->
-                    </div>
-                </section>
-
-                <!-- 4. LIVE TRAIN STATUS VIEW -->
-                <section class="view-panel" id="view-live">
-                    <div class="live-status-card">
-                        <h2><i data-lucide="radio"></i> Live Train Running Status</h2>
-                        <div class="live-search-bar">
-                            <select id="live-train-select">
-                                <option value="">Select a train to track...</option>
-                            </select>
-                            <button class="btn-primary" id="btn-track-train">Track Train</button>
-                        </div>
-                        <div id="live-tracker-output" class="live-tracker-output"></div>
-                    </div>
-                </section>
-
-                <!-- 5. DATABASE INSPECTOR VIEW -->
-                <section class="view-panel" id="view-db">
-                    <div class="db-inspector">
-                        <div class="db-inspector-header">
-                            <div>
-                                <h2><i data-lucide="database"></i> RailBot Database Management (<code>railbot.db</code>)</h2>
-                                <p>Live SQLite database running in browser memory with export capabilities.</p>
-                            </div>
-                            <div class="db-inspector-buttons">
-                                <button class="btn-secondary" id="btn-export-sql-2"><i data-lucide="file-code"></i> Download railbot.sql</button>
-                                <button class="btn-secondary" id="btn-refresh-tables"><i data-lucide="rotate-cw"></i> Refresh</button>
-                            </div>
-                        </div>
-
-                        <!-- Table Tabs -->
-                        <div class="table-tabs" id="table-tabs">
-                            <button class="tab-btn active" data-table="stations">stations</button>
-                            <button class="tab-btn" data-table="trains">trains</button>
-                            <button class="tab-btn" data-table="bookings">bookings</button>
-                            <button class="tab-btn" data-table="passengers">passengers</button>
-                            <button class="tab-btn" data-table="chat_history">chat_history</button>
-                        </div>
-
-                        <!-- SQL Console -->
-                        <div class="sql-console-wrapper">
-                            <div class="console-label">Custom SQL Runner:</div>
-                            <div class="sql-input-row">
-                                <textarea id="sql-query-input" rows="2" placeholder="SELECT * FROM trains WHERE source_code = 'NDLS';"></textarea>
-                                <button class="btn-primary" id="btn-run-sql"><i data-lucide="play"></i> Execute SQL</button>
-                            </div>
-                        </div>
-
-                        <!-- Table Data View -->
-                        <div class="table-container" id="db-table-output">
-                            <!-- Table data rendered dynamically -->
-                        </div>
-                    </div>
-                </section>
-
-            </div>
-        </main>
+  <!-- Top Announcement Bar -->
+  <div class="announcement-bar">
+    <div class="container bar-content">
+      <span>🥛 <strong>Pure Farm Fresh Milk Delivered Daily in Tirunelveli</strong> | Founded by <strong>Kannan</strong></span>
+      <span>📞 Call / WhatsApp: <a href="https://wa.me/916382769023?text=Hi%20Kannan,%20I%20want%20to%20order%20MILKZ%20fresh%20milk!" target="_blank">+91 63827 69023</a></span>
     </div>
+  </div>
 
-    <!-- E-Ticket Preview Modal -->
-    <div class="modal-overlay" id="ticket-modal" style="display: none;">
-        <div class="modal-card">
-            <button class="modal-close" id="modal-close-btn">&times;</button>
-            <div id="modal-ticket-body"></div>
-            <div class="modal-actions">
-                <button class="btn-primary" onclick="window.print()"><i data-lucide="printer"></i> Print / Save PDF</button>
-                <button class="btn-secondary" id="btn-modal-close-action">Close</button>
-            </div>
+  <!-- Header & Navigation -->
+  <header class="navbar">
+    <div class="container nav-container">
+      <a href="#" class="brand-logo">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary-blue);">
+          <path d="M7 2h10l1 4h-12z"></path>
+          <path d="M6 6v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6"></path>
+          <path d="M6 12h12"></path>
+        </svg>
+        <span>MILK<span class="highlight">Z</span></span>
+      </a>
+
+      <nav>
+        <ul class="nav-links">
+          <li><a href="#hero">Home</a></li>
+          <li><a href="#owner">Our Promise</a></li>
+          <li><a href="#products">Products</a></li>
+          <li><a href="#subscription">Subscription Engine</a></li>
+          <li><a href="#traceability">Farm Traceability</a></li>
+          <li><a href="#comparison">Why MILKZ</a></li>
+          <li><a href="#delivery">Tirunelveli Areas</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="cart-icon-btn" id="cartIconBtn" aria-label="View Shopping Cart">
+          🛒
+          <span class="cart-count cart-count-val">0</span>
+        </button>
+        <a href="https://wa.me/916382769023?text=Hi%20Kannan,%20I%20want%20to%20subscribe%20to%20MILKZ%20Dairy!" target="_blank" class="btn btn-whatsapp">
+          <span>💬 Order on WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero" id="hero">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <div class="hero-badge-owner">
+          <div class="avatar">K</div>
+          <span>Managed by <strong>Kannan</strong> • Tirunelveli, Tamil Nadu</span>
         </div>
-    </div>
 
-    <!-- Application Scripts -->
-    <script src="db.js"></script>
-    <script src="bot.js"></script>
-    <script src="app.js"></script>
+        <h1 class="hero-title">
+          Pure Science of Freshness <br>
+          <span class="text-gradient">From Farm to Glass in 4 Hours</span>
+        </h1>
+
+        <p class="hero-subtitle">
+          Experience 100% unadulterated, antibiotic-free A2 Desi Cow & Buffalo Milk in Tirunelveli. Chilled immediately at source and delivered in eco-friendly sterilized glass bottles.
+        </p>
+
+        <div class="hero-ctas">
+          <a href="#subscription" class="btn btn-primary">
+            <span>🥛 Start Milk Subscription</span>
+          </a>
+          <a href="#products" class="btn btn-secondary">
+            <span>Explore Dairy Products</span>
+          </a>
+        </div>
+
+        <div class="hero-features-list">
+          <div class="feature-item">
+            <div class="icon">🌿</div>
+            <div class="text">100% Organic & A2 Quality</div>
+          </div>
+          <div class="feature-item">
+            <div class="icon">🍼</div>
+            <div class="text">Sterilized Glass Bottles</div>
+          </div>
+          <div class="feature-item">
+            <div class="icon">🔬</div>
+            <div class="text">24 Quality Tests Per Batch</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-image-wrapper">
+        <div class="hero-image-card">
+          <img src="assets/hero_bottle.jpg" alt="MILKZ Premium Glass Bottle of Organic Milk">
+        </div>
+
+        <!-- Floating Glassmorphism Badges -->
+        <div class="floating-badge badge-top-left">
+          <div class="icon-box">✓</div>
+          <div class="info">
+            <h5>Zero Preservatives</h5>
+            <p>Directly from Tirunelveli Cows</p>
+          </div>
+        </div>
+
+        <div class="floating-badge badge-bottom-right">
+          <div class="icon-box">⏰</div>
+          <div class="info">
+            <h5>Morning 6 AM Delivery</h5>
+            <p>Always fresh before breakfast</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Owner Trust Banner (Kannan's Promise) -->
+  <section class="section-padding owner-card-section" id="owner">
+    <div class="container">
+      <div class="owner-banner">
+        <div class="owner-details">
+          <div class="owner-avatar-lg">K</div>
+          <div class="owner-info">
+            <h3>Founder's Commitment by Kannan</h3>
+            <p>
+              "At <strong>MILKZ</strong>, we reject packet processing, artificial thickeners, and preservatives. Every single drop of milk delivered to your door in Tirunelveli comes directly from healthy, humanely raised cattle fed on natural green fodder."
+            </p>
+          </div>
+        </div>
+        <div class="owner-contacts">
+          <a href="tel:6382769023" class="contact-chip">
+            📞 Direct Call: 6382769023
+          </a>
+          <a href="https://wa.me/916382769023?text=Hi%20Kannan,%20I%20have%20a%20question%20about%20MILKZ" target="_blank" class="contact-chip" style="background: rgba(37, 211, 102, 0.3); border-color: rgba(37, 211, 102, 0.5);">
+            💬 WhatsApp Kannan
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Products Catalog -->
+  <section class="section-padding catalog-section" id="products">
+    <div class="container">
+      <div class="text-center">
+        <span class="section-tag">Farm Fresh Range</span>
+        <h2 class="section-title">Our Premium Dairy Range</h2>
+        <p class="section-subtitle">Pure, fresh, and wholesome dairy crafted with care right here in Tirunelveli.</p>
+      </div>
+
+      <!-- Category Filter Tabs -->
+      <div class="category-tabs">
+        <button class="tab-btn active" data-category="all">All Products</button>
+        <button class="tab-btn" data-category="milk">Fresh Milk</button>
+        <button class="tab-btn" data-category="ghee">Cultured & Ghee</button>
+        <button class="tab-btn" data-category="paneer">Fresh Paneer</button>
+        <button class="tab-btn" data-category="yogurt">Yogurt & Flavored</button>
+      </div>
+
+      <!-- Products Grid -->
+      <div class="products-grid" id="productsGrid">
+        <!-- Rendered dynamically by JavaScript -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Custom Subscription Price Calculator Section -->
+  <section class="section-padding subscription-section" id="subscription">
+    <div class="container">
+      <div class="text-center">
+        <span class="section-tag">Smart Savings</span>
+        <h2 class="section-title">Customize Your Daily Milk Plan</h2>
+        <p class="section-subtitle">Subscribe to hassle-free morning delivery. Pause or modify your plan anytime with zero extra charges.</p>
+      </div>
+
+      <div class="calculator-card">
+        <div class="calc-inputs">
+          <!-- Step 1: Milk Type -->
+          <div class="calc-form-group">
+            <label>1. Select Milk Variant</label>
+            <div class="calc-options-grid">
+              <button class="opt-btn selected" data-milk-type="a2" data-milk-name="A2 Desi Cow Milk" data-price="75">
+                🥛 A2 Desi Cow <br><small>₹75 / L</small>
+              </button>
+              <button class="opt-btn" data-milk-type="buffalo" data-milk-name="Whole Buffalo Milk" data-price="70">
+                🥛 Whole Buffalo <br><small>₹70 / L</small>
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 2: Daily Volume Slider -->
+          <div class="calc-form-group">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <label style="margin-bottom: 0;">2. Daily Quantity</label>
+              <span id="volumeDisplay" style="font-weight: 800; color: var(--primary-blue-dark); font-size: 1.1rem;">1 Litre / Day</span>
+            </div>
+            <div class="slider-container">
+              <input type="range" min="0.5" max="5" step="0.5" value="1" class="volume-slider" id="volumeSlider">
+              <div class="slider-labels">
+                <span>0.5L</span>
+                <span>1.0L</span>
+                <span>2.0L</span>
+                <span>3.0L</span>
+                <span>5.0L</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Frequency -->
+          <div class="calc-form-group">
+            <label>3. Delivery Frequency</label>
+            <div class="calc-options-grid">
+              <button class="opt-btn selected" data-freq="30" data-freq-label="Daily Delivery">
+                📅 Daily (30 Days)
+              </button>
+              <button class="opt-btn" data-freq="15" data-freq-label="Alternate Days">
+                🗓️ Alternate Days
+              </button>
+              <button class="opt-btn" data-freq="10" data-freq-label="Weekends Only">
+                🎈 Weekends Only
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Calculated Summary Box -->
+        <div class="calc-summary-box">
+          <div>
+            <div class="summary-header">
+              <h4>Monthly Subscription Summary</h4>
+              <p style="font-size: 0.85rem; color: #93C5FD;">Includes free eco glass bottle sterilization & door delivery</p>
+            </div>
+
+            <div class="price-breakdown">
+              <div class="price-row">
+                <span>Daily Cost:</span>
+                <span id="calcDailyCost" style="font-weight: 700;">₹75</span>
+              </div>
+              <div class="price-row">
+                <span>Plan Perk:</span>
+                <span class="discount-tag">Save 15% Subscription Off</span>
+              </div>
+              <div class="price-row">
+                <span>Estimated Monthly Savings:</span>
+                <span id="calcSavings" style="color: #34D399; font-weight: 700;">₹338</span>
+              </div>
+              <div class="price-row total">
+                <span>Total Monthly Cost:</span>
+                <span class="grand-price" id="calcMonthlySub">₹1,913</span>
+              </div>
+            </div>
+          </div>
+
+          <a href="#" id="subWhatsappBtn" target="_blank" class="btn btn-whatsapp" style="width: 100%; text-align: center; justify-content: center; padding: 14px;">
+            <span>💬 Confirm Plan with Kannan (6382769023)</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Farm-to-Glass Traceability Pipeline -->
+  <section class="section-padding traceability-section" id="traceability">
+    <div class="container">
+      <div class="text-center">
+        <span class="section-tag">Total Transparency</span>
+        <h2 class="section-title">Farm-to-Glass Live Traceability</h2>
+        <p class="section-subtitle">Enter your batch code printed on your MILKZ glass bottle lid to view lab results & timestamps.</p>
+      </div>
+
+      <!-- Batch Search Input -->
+      <form id="batchForm" class="batch-search-box">
+        <input type="text" id="batchInput" class="batch-input" value="TVL-MILK-2026-9023" placeholder="Enter Batch Code (e.g. TVL-MILK-2026-9023)">
+        <button type="submit" class="btn btn-primary" style="border-radius: var(--radius-full);">
+          <span>🔍 Trace Batch</span>
+        </button>
+      </form>
+
+      <div id="batchStatusNotice" style="margin-bottom: 32px;"></div>
+
+      <!-- Timeline Pipeline -->
+      <div class="timeline-pipeline">
+        <div class="timeline-step completed">
+          <span class="time-stamp">04:30 AM</span>
+          <div class="step-icon">🐄</div>
+          <h5>Farm Milking</h5>
+          <p>Sourced from organic cattle at Tirunelveli Eco-Farm Sector</p>
+        </div>
+
+        <div class="timeline-step completed">
+          <span class="time-stamp">05:15 AM</span>
+          <div class="step-icon">❄️</div>
+          <h5>Cold Chilling & Lab Test</h5>
+          <p>Chilled to 4°C; tested for fat content, SNF, & zero adulteration</p>
+        </div>
+
+        <div class="timeline-step completed">
+          <span class="time-stamp">06:00 AM</span>
+          <div class="step-icon">🍼</div>
+          <h5>UV Glass Bottling</h5>
+          <p>Filtered and sealed in UV-sterilized reusable glass bottles</p>
+        </div>
+
+        <div class="timeline-step completed">
+          <span class="time-stamp">06:45 AM</span>
+          <div class="step-icon">🚚</div>
+          <h5>Cold Chain Dispatch</h5>
+          <p>Dispatched in insulated delivery vans across Tirunelveli</p>
+        </div>
+
+        <div class="timeline-step completed">
+          <span class="time-stamp">07:30 AM</span>
+          <div class="step-icon">🏡</div>
+          <h5>Doorstep Delivery</h5>
+          <p>Delivered fresh to your doorstep before your morning tea</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Comparison Matrix: MILKZ vs Regular Packet Milk -->
+  <section class="section-padding comparison-section" id="comparison">
+    <div class="container">
+      <div class="text-center">
+        <span class="section-tag">Pure vs Processed</span>
+        <h2 class="section-title">How MILKZ Beats Commercial Packet Milk</h2>
+        <p class="section-subtitle">See why families across Tirunelveli are switching from poly-pack milk to MILKZ.</p>
+      </div>
+
+      <div class="comparison-table-wrapper">
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Quality Parameter</th>
+              <th class="col-milkz">🥛 MILKZ Farm Fresh</th>
+              <th>🏬 Regular Packet Milk</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Delivery Speed</strong></td>
+              <td class="col-milkz"><span class="check-icon">✓</span> Within 4 Hours of Milking</td>
+              <td><span class="cross-icon">✗</span> 48 to 72 Hours Stale Cycle</td>
+            </tr>
+            <tr>
+              <td><strong>Packaging Standard</strong></td>
+              <td class="col-milkz"><span class="check-icon">✓</span> Sterilized Eco Glass Bottles</td>
+              <td><span class="cross-icon">✗</span> Single-use Harmful Plastic Pouch</td>
+            </tr>
+            <tr>
+              <td><strong>Preservatives & Additives</strong></td>
+              <td class="col-milkz"><span class="check-icon">✓</span> 0% Preservatives or Powders</td>
+              <td><span class="cross-icon">✗</span> Reconstituted Milk Solids & Neutralizers</td>
+            </tr>
+            <tr>
+              <td><strong>Cattle Nutrition</strong></td>
+              <td class="col-milkz"><span class="check-icon">✓</span> Free Grazing Green Fodder</td>
+              <td><span class="cross-icon">✗</span> Unknown Commercial Feed & Hormones</td>
+            </tr>
+            <tr>
+              <td><strong>Founder Accountability</strong></td>
+              <td class="col-milkz"><span class="check-icon">✓</span> Direct Contact with Owner Kannan</td>
+              <td><span class="cross-icon">✗</span> Anonymous Factory Distribution</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tirunelveli Delivery Area Checker -->
+  <section class="container" id="delivery">
+    <div class="pincode-section text-center">
+      <span class="section-tag" style="background: rgba(255,255,255,0.2); color: #FFF; border-color: rgba(255,255,255,0.3);">Service Area</span>
+      <h2 style="color: #FFF; font-size: 2.2rem; margin-top: 10px;">Check Morning Delivery in Tirunelveli</h2>
+      <p style="color: #BAE6FD; max-width: 600px; margin: 10px auto 0 auto;">We cover major residential zones in Tirunelveli. Enter your local area name or Pincode below.</p>
+
+      <div class="pincode-box">
+        <input type="text" id="pincodeInput" class="pincode-input" placeholder="Enter Pincode (e.g. 627003, 627005) or Area Name (e.g. Palayamkottai, Vannarpettai)">
+        <button type="button" id="pincodeBtn" class="btn btn-primary" style="background: #38BDF8; color: #0F172A; border-radius: var(--radius-full);">
+          <span>Check Area</span>
+        </button>
+      </div>
+
+      <div id="pincodeResult" class="pincode-result"></div>
+    </div>
+  </section>
+
+  <!-- Testimonials & Reviews -->
+  <section class="section-padding" style="background: var(--milk-white);">
+    <div class="container">
+      <div class="text-center">
+        <span class="section-tag">Local Trust</span>
+        <h2 class="section-title">Loved by Tirunelveli Families</h2>
+        <p class="section-subtitle">Real feedback from daily subscribers across town.</p>
+      </div>
+
+      <div class="testimonials-grid">
+        <div class="testimonial-card">
+          <div class="stars">★★★★★</div>
+          <p class="testimonial-text">"The thick malai on MILKZ buffalo milk makes the best morning coffee in Palayamkottai! Kannan brother delivers right at 6:15 AM without fail."</p>
+          <div class="user-info">
+            <div class="user-avatar">SR</div>
+            <div class="user-details">
+              <h5>S. Ramaswamy</h5>
+              <span>Palayamkottai, Tirunelveli</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="testimonial-card">
+          <div class="stars">★★★★★</div>
+          <p class="testimonial-text">"Switching to MILKZ A2 Desi Cow milk has improved my kids digestion significantly. The glass bottle packaging is super hygienic."</p>
+          <div class="user-info">
+            <div class="user-avatar">MK</div>
+            <div class="user-details">
+              <h5>Meenakshi Krishnan</h5>
+              <span>Vannarpettai, Tirunelveli</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="testimonial-card">
+          <div class="stars">★★★★★</div>
+          <p class="testimonial-text">"The Bilona Ghee has an authentic homemade aroma that reminds me of traditional village ghee. Excellent initiative by Kannan!"</p>
+          <div class="user-info">
+            <div class="user-avatar">AR</div>
+            <div class="user-details">
+              <h5>Anand Raj</h5>
+              <span>NGO Colony, Tirunelveli</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shopping Cart Drawer Overlay -->
+  <div class="cart-drawer-overlay" id="cartDrawerOverlay">
+    <div class="cart-drawer">
+      <div class="cart-header">
+        <h4>Your MILKZ Order Cart (<span class="cart-count-val">0</span>)</h4>
+        <button class="cart-close-btn" id="cartCloseBtn">&times;</button>
+      </div>
+
+      <div class="cart-body" id="cartItemsContainer">
+        <!-- Rendered by JavaScript -->
+      </div>
+
+      <div class="cart-footer">
+        <div class="cart-total-row">
+          <span>Order Total:</span>
+          <span id="cartTotalDisplay">₹0</span>
+        </div>
+        <a href="#" id="checkoutWhatsappBtn" target="_blank" class="btn btn-whatsapp" style="width: 100%; text-align: center; justify-content: center; padding: 14px;">
+          <span>💬 Send Order to Kannan (6382769023)</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Section -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="#" class="brand-logo" style="color: var(--milk-white);">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #38BDF8;">
+              <path d="M7 2h10l1 4h-12z"></path>
+              <path d="M6 6v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6"></path>
+              <path d="M6 12h12"></path>
+            </svg>
+            <span>MILK<span style="color: #38BDF8;">Z</span></span>
+          </a>
+          <p>
+            Tirunelveli's trusted organic dairy startup dedicated to bringing farm-fresh A2 milk, bilona ghee, and traditional dairy straight from our eco-farms to your breakfast table.
+          </p>
+          <div style="font-weight: 700; color: #38BDF8;">
+            Founder & Director: Kannan
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>Quick Navigation</h4>
+          <ul>
+            <li><a href="#hero">Home</a></li>
+            <li><a href="#products">Product Catalog</a></li>
+            <li><a href="#subscription">Subscription Calculator</a></li>
+            <li><a href="#traceability">Live Batch Traceability</a></li>
+            <li><a href="#comparison">MILKZ vs Packet Milk</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Delivery Zones</h4>
+          <ul>
+            <li><a href="#delivery">Palayamkottai</a></li>
+            <li><a href="#delivery">Vannarpettai</a></li>
+            <li><a href="#delivery">Tirunelveli Junction</a></li>
+            <li><a href="#delivery">NGO Colony & Perumalpuram</a></li>
+            <li><a href="#delivery">Melapalayam & Maharaja Nagar</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Direct Contact</h4>
+          <ul class="contact-list">
+            <li>
+              <span class="icon">📍</span>
+              <span>Main Dairy Farm Hub, Tirunelveli, Tamil Nadu - 627001</span>
+            </li>
+            <li>
+              <span class="icon">📞</span>
+              <span><strong>Phone:</strong> <a href="tel:6382769023" style="color: #FFF; text-decoration: underline;">+91 63827 69023</a></span>
+            </li>
+            <li>
+              <span class="icon">💬</span>
+              <span><strong>Owner:</strong> Kannan</span>
+            </li>
+            <li>
+              <span class="icon">⏰</span>
+              <span><strong>Morning Delivery:</strong> 5:30 AM - 7:30 AM</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 MILKZ Dairy Startup. All Rights Reserved. Founded by Kannan, Tirunelveli.</span>
+        <span>Built with Pure Milk White & Ice Blue Theme</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- App Script -->
+  <script src="app.js"></script>
 </body>
 </html>
